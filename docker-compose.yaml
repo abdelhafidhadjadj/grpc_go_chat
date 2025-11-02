@@ -1,0 +1,52 @@
+
+services:
+  postgres:
+    image: postgres:alpine
+    container_name: chat-postgres
+    environment:
+      POSTGRES_USER: chatuser
+      POSTGRES_PASSWORD: chatpass
+      POSTGRES_DB: chatdb
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - chat-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U chatuser -d chatdb"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: chat-backend
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_USER: chatuser
+      DB_PASSWORD: chatpass
+      DB_NAME: chatdb
+      HTTP_PORT: 8080
+      GRPC_PORT: 50051
+    ports:
+      - "8080:8080"
+      - "50051:50051"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - chat-network
+    restart: unless-stopped
+
+
+
+networks:
+  chat-network:
+    driver: bridge
+
+volumes:
+  postgres_data:

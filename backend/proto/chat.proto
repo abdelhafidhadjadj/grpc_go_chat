@@ -1,0 +1,133 @@
+syntax = "proto3";
+
+package chat;
+
+option go_package = "chat-app/proto";
+
+// Encryption algorithm types
+enum EncryptionType {
+  NONE = 0;
+  CAESAR = 1;
+  VIGENERE = 2;
+  TRANSPOSITION = 3;
+}
+
+// Message structure
+message Message {
+  string id = 1;
+  string sender = 2;
+  string sender_name = 3;
+  string content = 4;
+  EncryptionType encryption_type = 5;
+  string encryption_key = 6;
+  int64 timestamp = 7;
+  string room_id = 8;
+}
+
+// Send message request
+message SendMessageRequest {
+  string sender = 1;
+  string sender_name = 2;
+  string content = 3;
+  EncryptionType encryption_type = 4;
+  string encryption_key = 5;
+  string room_id = 6;
+}
+
+// Send message response
+message SendMessageResponse {
+  bool success = 1;
+  string message_id = 2;
+  string error = 3;
+}
+
+// Get messages request
+message GetMessagesRequest {
+  string room_id = 1;
+  int32 limit = 2;
+  int64 since_timestamp = 3;
+}
+
+// Get messages response
+message GetMessagesResponse {
+  repeated Message messages = 1;
+}
+
+// Stream messages request
+message StreamMessagesRequest {
+  string room_id = 1;
+}
+
+// Join room request
+message JoinRoomRequest {
+  string user_id = 1;
+  string room_id = 2;
+}
+
+// Join room response
+message JoinRoomResponse {
+  bool success = 1;
+  string error = 2;
+}
+
+message TypingRequest {
+  string room_id = 1;
+  string user_id = 2;
+  string username = 3;
+  bool is_typing = 4;  // true = typing, false = stopped typing
+}
+
+message TypingResponse {
+  string room_id = 1;
+  string user_id = 2;
+  string username = 3;
+  bool is_typing = 4;
+  int64 timestamp = 5;
+}
+
+message MarkAsReadRequest {
+  string message_id = 1;
+  string user_id = 2;
+}
+
+message MarkAsReadResponse {
+  bool success = 1;
+  string error = 2;
+}
+
+message ReadReceipt {
+  string message_id = 1;
+  string user_id = 2;
+  int64 read_at = 3;
+}
+
+message StreamReadReceiptsRequest {
+  string room_id = 1;
+}
+
+
+// Chat service definition
+service ChatService {
+  // Send a message
+  rpc SendMessage(SendMessageRequest) returns (SendMessageResponse);
+  
+  // Get historical messages
+  rpc GetMessages(GetMessagesRequest) returns (GetMessagesResponse);
+  
+  // Stream new messages in real-time
+  rpc StreamMessages(StreamMessagesRequest) returns (stream Message);
+  
+  // Join a chat room
+  rpc JoinRoom(JoinRoomRequest) returns (JoinRoomResponse);
+
+  rpc SendTyping(TypingRequest) returns (TypingResponse);
+  rpc StreamTyping(StreamTypingRequest) returns (stream TypingResponse);
+
+  rpc MarkAsRead(MarkAsReadRequest) returns (MarkAsReadResponse);
+  rpc StreamReadReceipts(StreamReadReceiptsRequest) returns (stream ReadReceipt);
+
+}
+
+message StreamTypingRequest {
+  string room_id = 1;
+}
